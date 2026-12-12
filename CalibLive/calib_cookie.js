@@ -9,7 +9,7 @@
 // persistent storage (navigator.storage.persist), which keeps the copy through storage-pressure
 // eviction; it does not exempt it from ITP, and its answer is not needed.
 //   cookie  vis_camera_calib = encodeURIComponent(JSON)   Path=/  Max-Age=1 year+  SameSite=Lax
-//   JSON    {v:1, camera:{width,height,fx,fy,cx,cy,distortion_model:'RadTan',distortion:[k1,k2,p1,p2,0]},
+//   JSON    {v:1, camera:{width,height,fx,fy,cx,cy,distortion_model:'RadTan',distortion:[k1,k2,p1,p2,k3]},
 //            rms_px, views, date, ua, device_id, label}
 (function () {
   'use strict';

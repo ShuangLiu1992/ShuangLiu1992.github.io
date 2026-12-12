@@ -16,7 +16,7 @@
 </head>
 <body>
 <!-- VioLive on the shared app stack (VioLiveApp.cc): Entry + WebGPU + ImGui draw everything into
-     #canvas; gpu_feed.js pushes the sensors / ?replay=. Needs WebGPU and JSPI (Chrome/Edge 137+,
+     #canvas; gpu_feed.js pushes the sensors / ?replay=. Needs WebGPU and JSPI (Chrome/Edge 137+, Firefox 153+,
      Safari 27+) and cross-origin isolation (tests/web/serve.py, or coi_sw.js on a static host). -->
 <canvas id="canvas" oncontextmenu="event.preventDefault()"></canvas>
 <div id="gate"></div>
@@ -37,7 +37,7 @@
   };
   if (!jspi || !navigator.gpu) {
     // Needs WebGPU + JSPI; index.html is the thin page that runs without them.
-    gate.textContent = 'This demo needs a newer browser: Chrome or Edge 137+, or Safari 27+.';
+    gate.textContent = 'This demo needs a newer browser: Chrome or Edge 137+, Firefox 153+, or Safari 27+.';
   } else if (new URLSearchParams(location.search).get('autostart')) {
     load();
   } else {
