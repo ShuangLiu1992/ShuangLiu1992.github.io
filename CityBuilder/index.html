@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<title>CityBuilder</title>
+<style>
+    body { margin: 0; padding: 0; overflow: hidden; font-family: system-ui, sans-serif; background: #000; }
+    #canvas { top: 0; left: 0; position: fixed; width: 0; height: 0; }
+    /* Only when the game cannot come up (no JSPI, no COOP/COEP, or the module failed to load). */
+    #vv-fallback {
+        position: fixed; left: 8px; bottom: 8px; max-width: min(640px, 60vw);
+        padding: 10px 12px; border: 2px solid #b00020; border-radius: 6px;
+        background: rgba(255, 255, 255, 0.92); color: #111; font-size: 14px;
+    }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="vv-fallback" hidden></div>
+<script type='text/javascript'>
+    // Same page design as VisVision's DragDropViewer: the whole UI is drawn by the module, and
+    // this script only loads it, keeps the canvas the size of the window, and says why when it
+    // cannot run. The game starts as soon as the page loads (no tap-to-launch).
+    const canvas = document.getElementById('canvas');
+    canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+    const app = "CityBuilder";
+    // Without COOP/COEP there is no SharedArrayBuffer, so the threaded module cannot even load.
+    const isolated = window.crossOriginIsolated;
+    const fallback = (msg) => { const el = document.getElementById('vv-fallback'); el.textContent = msg; el.hidden = false; };
+    const message_of = (x) => String(x && x.message ? x.message : x);
+
+    // A host that cannot send COOP/COEP (GitHub Pages): coi_sw.js adds them; reload once under it.
+    // A second load still not isolated means the worker did not take; the fallback note says so.
+    const kCoiReloaded = 'vvCoiReloaded';
+    const isolate_with_worker = async () => {
+        if (!window.isSecureContext || !('serviceWorker' in navigator)) return false;
+        if (sessionStorage.getItem(kCoiReloaded)) return false;
+        try {
+            await navigator.serviceWorker.register('./coi_sw.js');
+            await navigator.serviceWorker.ready;
+        } catch (x) {
+            console.warn('coi_sw.js did not register:', x);
+            return false;
+        }
+        sessionStorage.setItem(kCoiReloaded, '1');
+        window.location.reload();
+        return true;
+    };
+    if (isolated) sessionStorage.removeItem(kCoiReloaded);
+
+    const size_canvas = () => {
+        canvas.style.width = `${window.innerWidth}px`;
+        canvas.style.height = `${window.innerHeight}px`;
+    };
+    let module_promise = null;
+    const load_module = () => {
+        if (!module_promise) {
+            size_canvas();
+            module_promise = (async () => {
+                const factory = (await import(`./${app}.js`)).default;
+                window.vvModule = await factory({arguments: new URLSearchParams(window.location.search).getAll('arg')});  // ?arg=--sandbox
+                return window.vvModule;
+            })();
+        }
+        return module_promise;
+    };
+    window.addEventListener('resize', () => { if (module_promise) size_canvas(); });
+
+    (async () => {
+        if (!(typeof WebAssembly === 'object' && 'Suspending' in WebAssembly)) {
+            // The module blocks on WebGPU init via WebAssembly JSPI.
+            fallback("CityBuilder needs Chrome/Edge 137+ or Safari 27+ (WebGPU and WebAssembly JSPI)");
+        } else if (!navigator.gpu) {
+            fallback("CityBuilder needs WebGPU, which this browser has turned off");
+        } else if (!isolated) {
+            if (await isolate_with_worker()) return;  // reloading
+            // SharedArrayBuffer (and so every pthread) needs COOP/COEP.
+            fallback("This page must be served with COOP/COEP headers, or from a secure origin where its coi_sw.js service worker can add them: threads are unavailable");
+        } else {
+            load_module().catch((x) => fallback(`CityBuilder failed to load: ${message_of(x)}`));
+        }
+    })();
+</script>
+</body>
+</html>
